@@ -66,7 +66,15 @@ public class DashboardController {
         model.addAttribute("totalBounces", globalSuppressionRepository.countByReason("BOUNCE"));
         model.addAttribute("campaigns", campaignRepository.findAll());
         model.addAttribute("recentLogs", deliveryLogRepository.findTop10ByOrderByTimestampDesc());
-        return "dashboard"; 
+        return "dashboard";
+    }
+
+    @GetMapping("/campaigns")
+    public String showCampaignsOverview(HttpSession session) {
+        if (session.getAttribute("admin") == null) {
+            return "redirect:/login";
+        }
+        return "campaigns";
     }
 
     // --- EXISTING APIs (Unchanged) --- //
