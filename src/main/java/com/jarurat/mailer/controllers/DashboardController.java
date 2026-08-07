@@ -70,10 +70,11 @@ public class DashboardController {
     }
 
     @GetMapping("/campaigns")
-    public String showCampaignsOverview(HttpSession session) {
+    public String showCampaignsOverview(HttpSession session, Model model) {
         if (session.getAttribute("admin") == null) {
             return "redirect:/login";
         }
+        model.addAttribute("campaigns", campaignRepository.findAll());
         return "campaigns";
     }
 
