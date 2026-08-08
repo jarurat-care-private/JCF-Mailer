@@ -69,12 +69,20 @@ public class DashboardController {
         return "dashboard";
     }
 
+    // One row of the campaigns overview table.
+    public record CampaignStats(String name, String subject, long sent, long clicked) {}
+
     @GetMapping("/campaigns")
     public String showCampaignsOverview(HttpSession session, Model model) {
         if (session.getAttribute("admin") == null) {
             return "redirect:/login";
         }
-        model.addAttribute("campaigns", campaignRepository.findAll());
+        List<CampaignStats> stats = campaignRepository.findAll().stream()
+                .map(camp -> new CampaignStats(camp.getName(), camp.getSubject(),
+                        contactRepository.countByCampaignNameAndStatus(camp.getName(), "SENT"),
+                        contactRepository.countByCampaignNameAndClickedUrlIsNotNullAndStatusNot(camp.getName(), "UNSUBSCRIBED")))
+                .toList();
+        model.addAttribute("campaigns", stats);
         return "campaigns";
     }
 

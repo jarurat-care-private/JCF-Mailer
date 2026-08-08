@@ -30,12 +30,16 @@
                         <tr>
                             <th>Campaign</th>
                             <th>Subject</th>
+                            <th class="text-end">Sent</th>
+                            <th class="text-end">Clicked</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:each="camp : ${campaigns}">
                             <td class="fw-bold" th:text="${camp.name}"></td>
                             <td class="text-muted" th:text="${camp.subject}"></td>
+                            <td class="text-end fw-bold" th:text="${camp.sent}"></td>
+                            <td class="text-end fw-bold" style="color: var(--success);" th:text="${camp.clicked}"></td>
                         </tr>
                     </tbody>
                 </table>

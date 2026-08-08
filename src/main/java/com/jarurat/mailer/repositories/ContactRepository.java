@@ -22,4 +22,6 @@ public interface ContactRepository extends JpaRepository<Contact, Long> {
     void deleteByCampaignName(String campaignName);
     
     long countByCampaignNameAndStatus(String campaignName, String status);
+
+    long countByCampaignNameAndClickedUrlIsNotNullAndStatusNot(String campaignName, String status);
 }
