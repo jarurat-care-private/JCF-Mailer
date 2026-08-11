@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Controller
@@ -69,8 +70,12 @@ public class DashboardController {
         return "dashboard";
     }
 
-    // One row of the campaigns overview table.
-    public record CampaignStats(String name, String subject, long sent, long clicked) {}
+    // One row of the campaigns overview table. Click rate is derived, not stored.
+    public record CampaignStats(String name, String subject, long sent, long clicked, long unsubscribed) {
+        public String clickRate() {
+            return sent == 0 ? "--" : String.format(Locale.ROOT, "%.1f%%", (clicked * 100.0) / sent);
+        }
+    }
 
     @GetMapping("/campaigns")
     public String showCampaignsOverview(HttpSession session, Model model) {
@@ -80,7 +85,8 @@ public class DashboardController {
         List<CampaignStats> stats = campaignRepository.findAll().stream()
                 .map(camp -> new CampaignStats(camp.getName(), camp.getSubject(),
                         contactRepository.countByCampaignNameAndStatus(camp.getName(), "SENT"),
-                        contactRepository.countByCampaignNameAndClickedUrlIsNotNullAndStatusNot(camp.getName(), "UNSUBSCRIBED")))
+                        contactRepository.countByCampaignNameAndClickedUrlIsNotNullAndStatusNot(camp.getName(), "UNSUBSCRIBED"),
+                        contactRepository.countByCampaignNameAndStatus(camp.getName(), "UNSUBSCRIBED")))
                 .toList();
         model.addAttribute("campaigns", stats);
         return "campaigns";

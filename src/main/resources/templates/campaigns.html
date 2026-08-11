@@ -32,6 +32,8 @@
                             <th>Subject</th>
                             <th class="text-end">Sent</th>
                             <th class="text-end">Clicked</th>
+                            <th class="text-end">Click Rate</th>
+                            <th class="text-end">Unsubscribed</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -40,6 +42,8 @@
                             <td class="text-muted" th:text="${camp.subject}"></td>
                             <td class="text-end fw-bold" th:text="${camp.sent}"></td>
                             <td class="text-end fw-bold" style="color: var(--success);" th:text="${camp.clicked}"></td>
+                            <td class="text-end" th:text="${camp.clickRate}"></td>
+                            <td class="text-end fw-bold" style="color: var(--warning);" th:text="${camp.unsubscribed}"></td>
                         </tr>
                     </tbody>
                 </table>
