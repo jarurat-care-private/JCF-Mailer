@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Controller
 public class DashboardController {
@@ -82,11 +83,19 @@ public class DashboardController {
         if (session.getAttribute("admin") == null) {
             return "redirect:/login";
         }
+        // One grouped query for every campaign's counts, then matched up by name.
+        // Campaigns with no contacts yet are absent from the result, so they fall back to zeros.
+        Map<String, ContactRepository.CampaignCounts> counts = contactRepository.countPerCampaign().stream()
+                .collect(Collectors.toMap(ContactRepository.CampaignCounts::getCampaignName, row -> row));
+
         List<CampaignStats> stats = campaignRepository.findAll().stream()
-                .map(camp -> new CampaignStats(camp.getName(), camp.getSubject(),
-                        contactRepository.countByCampaignNameAndStatus(camp.getName(), "SENT"),
-                        contactRepository.countByCampaignNameAndClickedUrlIsNotNullAndStatusNot(camp.getName(), "UNSUBSCRIBED"),
-                        contactRepository.countByCampaignNameAndStatus(camp.getName(), "UNSUBSCRIBED")))
+                .map(camp -> {
+                    ContactRepository.CampaignCounts c = counts.get(camp.getName());
+                    return new CampaignStats(camp.getName(), camp.getSubject(),
+                            c == null ? 0L : c.getSent(),
+                            c == null ? 0L : c.getClicked(),
+                            c == null ? 0L : c.getUnsubscribed());
+                })
                 .toList();
         model.addAttribute("campaigns", stats);
         return "campaigns";
