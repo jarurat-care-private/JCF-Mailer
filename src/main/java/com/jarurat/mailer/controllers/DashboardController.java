@@ -13,7 +13,9 @@ import org.springframework.web.bind.annotation.*;
 import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Controller
 public class DashboardController {
@@ -66,7 +68,37 @@ public class DashboardController {
         model.addAttribute("totalBounces", globalSuppressionRepository.countByReason("BOUNCE"));
         model.addAttribute("campaigns", campaignRepository.findAll());
         model.addAttribute("recentLogs", deliveryLogRepository.findTop10ByOrderByTimestampDesc());
-        return "dashboard"; 
+        return "dashboard";
+    }
+
+    // One row of the campaigns overview table. Click rate is derived, not stored.
+    public record CampaignStats(String name, String subject, long sent, long clicked, long unsubscribed) {
+        public String clickRate() {
+            return sent == 0 ? "--" : String.format(Locale.ROOT, "%.1f%%", (clicked * 100.0) / sent);
+        }
+    }
+
+    @GetMapping("/campaigns")
+    public String showCampaignsOverview(HttpSession session, Model model) {
+        if (session.getAttribute("admin") == null) {
+            return "redirect:/login";
+        }
+        // One grouped query for every campaign's counts, then matched up by name.
+        // Campaigns with no contacts yet are absent from the result, so they fall back to zeros.
+        Map<String, ContactRepository.CampaignCounts> counts = contactRepository.countPerCampaign().stream()
+                .collect(Collectors.toMap(ContactRepository.CampaignCounts::getCampaignName, row -> row));
+
+        List<CampaignStats> stats = campaignRepository.findAll().stream()
+                .map(camp -> {
+                    ContactRepository.CampaignCounts c = counts.get(camp.getName());
+                    return new CampaignStats(camp.getName(), camp.getSubject(),
+                            c == null ? 0L : c.getSent(),
+                            c == null ? 0L : c.getClicked(),
+                            c == null ? 0L : c.getUnsubscribed());
+                })
+                .toList();
+        model.addAttribute("campaigns", stats);
+        return "campaigns";
     }
 
     // --- EXISTING APIs (Unchanged) --- //
